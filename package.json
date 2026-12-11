@@ -4,6 +4,9 @@
   "private": true,
   "license": "MIT",
   "packageManager": "bun@1.1.22",
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
