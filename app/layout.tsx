@@ -16,6 +16,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`bg-white text-black dark:bg-black dark:text-white ${inter.className} ${fira.variable}`}
     >
       <head>
@@ -25,10 +26,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                const storedTheme = localStorage.getItem('theme');
-                if (storedTheme === 'dark' || (!storedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                  document.documentElement.classList.add('dark');
-                }
+                localStorage.removeItem('theme');
+                var explicit = localStorage.getItem('theme-explicit');
+                var dark = explicit === 'dark' || (explicit !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', dark);
               } catch (e) {}
             `,
           }}

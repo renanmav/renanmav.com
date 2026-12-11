@@ -10,49 +10,63 @@ type ThemeContextType = {
   isMounted: boolean;
 };
 
+const EXPLICIT_THEME_KEY = "theme-explicit";
+
 const ThemeContext = createContext<ThemeContextType | null>(null);
+
+function readExplicitTheme(): Theme | null {
+  try {
+    const value = localStorage.getItem(EXPLICIT_THEME_KEY);
+    return value === "light" || value === "dark" ? value : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 export default function ThemeProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [explicitTheme, setExplicitTheme] = useState<Theme | null>(null);
+  const [systemTheme, setSystemTheme] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
-  const [theme, setTheme] = useState<Theme>("light");
+  const theme = explicitTheme ?? systemTheme;
 
   useEffect(function onMount() {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-    const storedTheme = localStorage.getItem("theme") as Theme | null;
+    try {
+      // Older builds saved system-derived themes under "theme", so that key
+      // is not an explicit choice.
+      localStorage.removeItem("theme");
+    } catch (e) {}
 
-    if (storedTheme) {
-      setTheme(storedTheme);
-    } else {
-      const systemPreferenceTheme = mediaQuery.matches ? "dark" : "light";
-      setTheme(systemPreferenceTheme);
-    }
-
+    setExplicitTheme(readExplicitTheme());
+    setSystemTheme(mediaQuery.matches ? "dark" : "light");
     setMounted(true);
 
-    const handleChange = (e: MediaQueryListEvent) => {
-      if (!localStorage.getItem("theme")) {
-        setTheme(e.matches ? "dark" : "light");
-      }
+    const handleChange = (event: MediaQueryListEvent) => {
+      setSystemTheme(event.matches ? "dark" : "light");
     };
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
   useEffect(
-    function onThemeUpdate() {
+    function applyThemeClass() {
       if (!mounted) return;
-
-      localStorage.setItem("theme", theme);
       document.documentElement.classList.toggle("dark", theme === "dark");
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme],
+    [mounted, theme],
   );
+
+  function setTheme(next: Theme) {
+    setExplicitTheme(next);
+    try {
+      localStorage.setItem(EXPLICIT_THEME_KEY, next);
+    } catch (e) {}
+  }
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, isMounted: mounted }}>
