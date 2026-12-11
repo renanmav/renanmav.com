@@ -167,6 +167,13 @@ export default function CustomMDX({
       <MDXRemote
         {...props}
         components={{ ...components, ...(props.components || {}) }}
+        options={{
+          ...props.options,
+          // Posts pass component props and JSX comments as expressions.
+          // Dangerous globals stay blocked (CVE-2026-0969).
+          blockJS: false,
+          blockDangerousJS: true,
+        }}
       />
     </>
   );
